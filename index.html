@@ -132,7 +132,6 @@
       font-weight: 600;
     }
 
-    /* Country Future Plans Banner */
     .plan-banner {
       background: #eff6ff;
       border-left: 4px solid #0284c7;
@@ -144,7 +143,6 @@
       line-height: 1.45;
     }
 
-    /* Empty State Box */
     .empty-state {
       background: #ffffff;
       border: 1px dashed #cbd5e1;
@@ -161,7 +159,7 @@
     /* Cards Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
       gap: 18px;
     }
     .card {
@@ -226,7 +224,25 @@
     .card-country { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
     .card-continent { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .card-detail { font-size: 0.92rem; font-weight: 600; color: #334155; }
-    .card-remarks { font-size: 0.85rem; color: #475569; line-height: 1.4; }
+
+    /* Structured Remarks Formatting */
+    .card-remarks { font-size: 0.84rem; color: #475569; line-height: 1.45; margin-top: 2px; }
+    .remark-line { margin-bottom: 5px; }
+    .remark-line strong { color: #0f172a; }
+    .extra-remarks.collapsed { display: none; }
+    .toggle-details-btn {
+      background: none;
+      border: none;
+      color: #0284c7;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 0;
+      text-align: left;
+      width: fit-content;
+    }
+    .toggle-details-btn:hover { text-decoration: underline; }
+
     .card-source {
       margin-top: auto;
       padding-top: 8px;
@@ -240,12 +256,13 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(15, 23, 42, 0.95);
       z-index: 999;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      overflow-y: auto;
     }
     .lightbox.open { display: flex; }
     .lb-close {
@@ -265,7 +282,7 @@
     .lb-close:hover { background: #ef4444; }
     .lb-nav {
       position: absolute;
-      top: 50%;
+      top: 42%;
       transform: translateY(-50%);
       background: rgba(51, 65, 85, 0.85);
       color: #fff;
@@ -281,21 +298,28 @@
     .lb-next { right: 18px; }
     .lb-nav.hidden { display: none; }
     .lb-img {
-      max-width: 88vw;
-      max-height: 70vh;
+      max-width: 86vw;
+      max-height: 56vh;
       object-fit: contain;
       border-radius: 8px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.5);
     }
     .lb-caption {
       margin-top: 14px;
-      text-align: center;
+      text-align: left;
+      background: rgba(30, 41, 59, 0.85);
+      padding: 14px 18px;
+      border-radius: 8px;
       color: #f8fafc;
-      max-width: 700px;
+      max-width: 740px;
+      width: 90vw;
+      font-size: 0.88rem;
+      line-height: 1.45;
     }
-    .lb-caption h3 { font-size: 1.15rem; margin-bottom: 4px; }
-    .lb-caption p { font-size: 0.9rem; color: #cbd5e1; }
-    .lb-counter { font-size: 0.8rem; color: #38bdf8; margin-top: 6px; }
+    .lb-caption h3 { font-size: 1.1rem; margin-bottom: 6px; color: #38bdf8; }
+    .lb-caption .remark-line strong { color: #f8fafc; }
+    .lb-caption .remark-line { color: #cbd5e1; margin-bottom: 4px; }
+    .lb-meta { font-size: 0.8rem; color: #94a3b8; margin-top: 6px; display: flex; justify-content: space-between; }
 
     @media (max-width: 768px) {
       .layout { flex-direction: column; }
@@ -341,13 +365,15 @@
   <button class="lb-nav lb-next" id="lbNext" title="Next">&#8250;</button>
   <div class="lb-caption">
     <h3 id="lbTitle"></h3>
-    <p id="lbDesc"></p>
-    <div class="lb-counter" id="lbCounter"></div>
+    <div id="lbDesc"></div>
+    <div class="lb-meta">
+      <span id="lbSource"></span>
+      <span id="lbCounter" style="color:#38bdf8;"></span>
+    </div>
   </div>
 </div>
 
 <script>
-  // Countries that have NOT printed or circulated polymer notes yet
   const NO_POLYMER_COUNTRIES = new Set([
     'burundi',
     'democratic republic of the congo',
@@ -361,7 +387,6 @@
     'united states'
   ]);
 
-  // Future polymer plans by country (add more anytime!)
   const COUNTRY_PLANS = {
     'india': 'Future Plan: India (RBI) has planned field trials for plastic/polymer banknotes in ₹10 and ₹20 denominations (targeted around 2027).'
   };
@@ -415,6 +440,37 @@
     });
   }
 
+  // Format structured remarks (supports "|" separated segments OR separate Occasion/Obverse/Reverse columns)
+  function buildRemarkLines(item) {
+    const lines = [];
+    if (item.occasion) lines.push({ label: 'Occasion / Significance', text: item.occasion });
+    if (item.obverse) lines.push({ label: 'Obverse', text: item.obverse });
+    if (item.reverse) lines.push({ label: 'Reverse', text: item.reverse });
+
+    if (lines.length === 0 && item.remarks) {
+      const parts = item.remarks.split('|').map(s => s.trim()).filter(Boolean);
+      parts.forEach(part => {
+        const match = part.match(/^(Occasion\s*\/?\s*Significance|Obverse|Observe|Front|Reverse|Back)\s*[:\-]\s*(.+)$/i);
+        if (match) {
+          let label = match[1].trim();
+          if (/^observe$/i.test(label)) label = 'Obverse';
+          lines.push({ label, text: match[2].trim() });
+        } else {
+          lines.push({ label: '', text: part });
+        }
+      });
+    }
+    return lines;
+  }
+
+  function formatLinesHTML(lines) {
+    return lines.map(l =>
+      l.label
+        ? `<div class="remark-line"><strong>${l.label}:</strong> ${l.text}</div>`
+        : `<div class="remark-line">${l.text}</div>`
+    ).join('');
+  }
+
   fetch('collection.csv?v=' + Date.now())
     .then(res => {
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -429,6 +485,9 @@
         category: row.Category || '',
         details: row.Currency_Details || '',
         remarks: row.Remarks || '',
+        occasion: row.Occasion || '',
+        obverse: row.Obverse || '',
+        reverse: row.Reverse || '',
         source: row.Source || '',
         frontImg: row.Front_Image || ''
       })).filter(item => item.country);
@@ -441,7 +500,6 @@
         `<p style="color:#f87171;font-size:0.85rem;">Error loading collection.csv (${err.message}).</p>`;
     });
 
-  // Left Sidebar: Always shows all 3 subcategories under every country
   function buildSidebar() {
     const sidebar = document.getElementById('sidebar');
     const tree = document.getElementById('treeContainer');
@@ -452,7 +510,6 @@
     }
     sidebar.classList.remove('hidden');
 
-    // Keep full continent -> country list so countries without Coins/Paper/Polymer still appear
     const map = {};
     allItems.forEach(item => {
       if (!map[item.continent]) map[item.continent] = new Set();
@@ -560,7 +617,6 @@
 
     currentFilteredItems = filtered;
 
-    // Heading
     let title = 'All Collection Items';
     if (searchQuery) {
       title = `Search Results for "${searchQuery}"`;
@@ -578,7 +634,6 @@
     document.getElementById('viewTitle').textContent = title;
     document.getElementById('itemCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
 
-    // Show Country Future Plans Banner if applicable
     const planContainer = document.getElementById('planBannerContainer');
     planContainer.innerHTML = '';
     const activeCountryKey = (selectedCountry || searchQuery || '').toLowerCase();
@@ -589,7 +644,6 @@
     const container = document.getElementById('contentContainer');
     container.innerHTML = '';
 
-    // Smart Empty State Handling
     if (filtered.length === 0) {
       let emptyTitle = 'No items found';
       let emptyMsg = 'No currency entries match your current filter.';
@@ -636,6 +690,9 @@
         item.category.toLowerCase().includes('coin') ? 'badge-coin' : 'badge-paper';
 
       const imgSrc = item.frontImg ? `images/${item.frontImg}` : '';
+      const remarkLines = buildRemarkLines(item);
+      const firstLineHTML = remarkLines.length > 0 ? formatLinesHTML([remarkLines[0]]) : '';
+      const extraLinesHTML = remarkLines.length > 1 ? formatLinesHTML(remarkLines.slice(1)) : '';
 
       const card = document.createElement('div');
       card.className = 'card';
@@ -653,10 +710,23 @@
           <div class="card-continent">${item.continent}</div>
           <div class="card-country">${item.country}</div>
           <div class="card-detail">${item.details}</div>
-          ${item.remarks ? `<div class="card-remarks">${item.remarks}</div>` : ''}
+          ${remarkLines.length > 0 ? `
+            <div class="card-remarks">
+              ${firstLineHTML}
+              ${extraLinesHTML ? `<div class="extra-remarks collapsed">${extraLinesHTML}</div><button class="toggle-details-btn">Show Obverse &amp; Reverse</button>` : ''}
+            </div>` : ''}
           ${item.source ? `<div class="card-source">Source: ${item.source}</div>` : ''}
         </div>
       `;
+
+      const toggleBtn = card.querySelector('.toggle-details-btn');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          const extraDiv = card.querySelector('.extra-remarks');
+          const isCollapsed = extraDiv.classList.toggle('collapsed');
+          toggleBtn.textContent = isCollapsed ? 'Show Obverse & Reverse' : 'Hide Obverse & Reverse';
+        });
+      }
 
       const imgWrap = card.querySelector('.img-wrap');
       imgWrap.addEventListener('click', () => {
@@ -669,7 +739,6 @@
     container.appendChild(grid);
   }
 
-  // Lightbox Zoom & Slideshow Functions
   function openLightbox(index) {
     currentLightboxIndex = index;
     updateLightbox();
@@ -686,7 +755,10 @@
 
     document.getElementById('lbImg').src = `images/${item.frontImg}`;
     document.getElementById('lbTitle').textContent = `${item.country} — ${item.details} (${item.category})`;
-    document.getElementById('lbDesc').textContent = [item.remarks, item.source ? `Source: ${item.source}` : ''].filter(Boolean).join(' • ');
+
+    const remarkLines = buildRemarkLines(item);
+    document.getElementById('lbDesc').innerHTML = formatLinesHTML(remarkLines);
+    document.getElementById('lbSource').textContent = item.source ? `Source: ${item.source}` : '';
 
     const total = currentFilteredItems.length;
     const prevBtn = document.getElementById('lbPrev');
