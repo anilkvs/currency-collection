@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Currency Collection | Coins, Paper & Polymer Notes</title>
+  <script src="https://cloudflare.com"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --sidebar-bg: #1e293b;
+      --sidebar-text: #e2e8f0;
+      --accent: #0ea5e9;
+      --accent-dark: #0284c7;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text-main); display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* Top Header & Menu */
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .brand { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.3px; }
+    .brand span { color: var(--accent); }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    nav button {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    nav button:hover, nav button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .search-box {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 0.9rem;
+      min-width: 220px;
+    }
+    .search-box::placeholder { color: #94a3b8; }
+
+    /* Main Layout */
+    .layout { display: flex; flex: 1; }
+
+    /* Left Sidebar (Continent > Country > Category) */
+    aside {
+      width: 280px;
+      background: var(--sidebar-bg);
+      color: var(--sidebar-text);
+      padding: 16px;
+      overflow-y: auto;
+      max-height: calc(100vh - 60px);
+      position: sticky;
+      top: 60px;
+      flex-shrink: 0;
+    }
+    aside.hidden { display: none; }
+    aside h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.8px; color: #94a3b8; margin-bottom: 12px; }
+    details { margin-bottom: 6px; }
+    summary {
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    summary:hover { background: #334155; }
+    .country-group { padding-left: 14px; margin-top: 4px; border-left: 1px solid #334155; }
+    .country-summary { font-weight: 500; font-size: 0.9rem; color: #cbd5e1; }
+    .cat-links { padding-left: 16px; display: flex; flex-direction: column; gap: 3px; margin: 4px 0 8px; }
+    .cat-links button {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      text-align: left;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .cat-links button:hover, .cat-links button.selected {
+      background: rgba(14, 165, 233, 0.2);
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    /* Main Content Area */
+    main { flex: 1; padding: 24px; }
+    .view-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .view-header h2 { font-size: 1.35rem; }
+    .count-badge {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    /* Cards Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+    }
+    .img-wrap {
+      background: #1e293b;
+      height: 175px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 6px;
+      transition: transform 0.2s;
+    }
+    .img-wrap:hover img { transform: scale(1.04); }
+    .placeholder {
+      color: #94a3b8;
+      font-size: 0.82rem;
+      text-align: center;
+      padding: 12px;
+    }
+    .badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-polymer { background: #0ea5e9; color: #fff; }
+    .badge-paper { background: #f59e0b; color: #fff; }
+    .badge-coin { background: #10b981; color: #fff; }
+
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .card-country { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
+    .card-continent { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-detail { font-size: 0.92rem; font-weight: 600; color: #334155; }
+    .card-remarks { font-size: 0.85rem; color: #475569; line-height: 1.4; }
+    .card-source {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 768px) {
+      .layout { flex-direction: column; }
+      aside { width: 100%; position: static; max-height: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">World <span>Currency</span> Collection</div>
+  <nav id="topMenu">
+    <button data-mode="all" class="active">All (Continent Wise)</button>
+    <button data-mode="Polymer Note">Polymer Notes</button>
+    <button data-mode="Paper Note">Paper Notes</button>
+    <button data-mode="Coin">Coins</button>
+  </nav>
+  <input type="text" id="searchInput" class="search-box" placeholder="Search country (e.g. Vietnam)..." />
+</header>
+
+<div class="layout">
+  <aside id="sidebar">
+    <h3>Browse by Continent</h3>
+    <div id="treeContainer">Loading catalog...</div>
+  </aside>
+
+  <main>
+    <div class="view-header">
+      <h2 id="viewTitle">All Collection Items</h2>
+      <span class="count-badge" id="itemCount">0 items</span>
+    </div>
+    <div class="grid" id="cardsGrid"></div>
+  </main>
+</div>
+
+<script>
+  let allItems = [];
+  let currentMode = 'all'; // 'all', 'Polymer Note', 'Paper Note', 'Coin'
+  let selectedContinent = null;
+  let selectedCountry = null;
+  let selectedSubCat = null;
+  let searchQuery = '';
+
+  // Load collection.csv automatically
+  Papa.parse('collection.csv', {
+    download: true,
+    header: true,
+    skipEmptyLines: true,
+    complete: function(results) {
+      allItems = results.data.map(row => ({
+        sl: (row.Sl_No || '').trim(),
+        continent: (row.Continent || 'Other').trim(),
+        country: (row.Country || '').trim(),
+        category: (row.Category || '').trim(),
+        details: (row.Currency_Details || '').trim(),
+        remarks: (row.Remarks || '').trim(),
+        source: (row.Source || '').trim(),
+        frontImg: (row.Front_Image || '').trim(),
+        backImg: (row.Back_Image || '').trim()
+      })).filter(item => item.country);
+
+      // Sort alphabetically by Country by default
+      allItems.sort((a, b) => a.country.localeCompare(b.country));
+      renderApp();
+    },
+    error: function() {
+      document.getElementById('treeContainer').innerHTML =
+        '<p style="color:#f87171;font-size:0.85rem;">Could not load collection.csv. Make sure collection.csv is in the same folder as index.html.</p>';
+    }
+  });
+
+  // Build Left Sidebar (Continents A-Z > Countries A-Z > Categories)
+  function buildSidebar(itemsForTree) {
+    const sidebar = document.getElementById('sidebar');
+    const tree = document.getElementById('treeContainer');
+
+    // Polymer Notes mode ignores continents and displays all on one page
+    if (currentMode === 'Polymer Note' && !searchQuery) {
+      sidebar.classList.add('hidden');
+      return;
+    }
+    sidebar.classList.remove('hidden');
+
+    const map = {};
+    itemsForTree.forEach(item => {
+      if (!map[item.continent]) map[item.continent] = {};
+      if (!map[item.continent][item.country]) map[item.continent][item.country] = new Set();
+      map[item.continent][item.country].add(item.category);
+    });
+
+    const continents = Object.keys(map).sort((a, b) => a.localeCompare(b));
+    if (continents.length === 0) {
+      tree.innerHTML = '<p style="font-size:0.85rem;color:#94a3b8;">No matching entries.</p>';
+      return;
+    }
+
+    tree.innerHTML = '';
+    continents.forEach(cont => {
+      const details = document.createElement('details');
+      if (selectedContinent === cont || continents.length === 1) details.open = true;
+
+      const summary = document.createElement('summary');
+      const countries = Object.keys(map[cont]).sort((a, b) => a.localeCompare(b));
+      summary.innerHTML = `<span>${cont}</span><span style="font-size:0.75rem;color:#94a3b8;">(${countries.length})</span>`;
+      summary.onclick = () => {
+        selectedContinent = cont;
+        selectedCountry = null;
+        selectedSubCat = null;
+        setTimeout(renderCards, 0);
+      };
+      details.appendChild(summary);
+
+      const cGroup = document.createElement('div');
+      cGroup.className = 'country-group';
+
+      countries.forEach(country => {
+        const cDetails = document.createElement('details');
+        if (selectedCountry === country) cDetails.open = true;
+
+        const cSummary = document.createElement('summary');
+        cSummary.className = 'country-summary';
+        cSummary.textContent = country;
+        cSummary.onclick = (e) => {
+          e.stopPropagation();
+          selectedContinent = cont;
+          selectedCountry = country;
+          selectedSubCat = null;
+          setTimeout(renderCards, 0);
+        };
+        cDetails.appendChild(cSummary);
+
+        const catDiv = document.createElement('div');
+        catDiv.className = 'cat-links';
+
+        const order = ['Coin', 'Paper Note', 'Polymer Note'];
+        const cats = Array.from(map[cont][country]).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+
+        cats.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.textContent = cat + 's';
+          if (selectedCountry === country && selectedSubCat === cat) btn.classList.add('selected');
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            selectedContinent = cont;
+            selectedCountry = country;
+            selectedSubCat = cat;
+            renderApp();
+          };
+          catDiv.appendChild(btn);
+        });
+
+        cDetails.appendChild(catDiv);
+        cGroup.appendChild(cDetails);
+      });
+
+      details.appendChild(cGroup);
+      tree.appendChild(details);
+    });
+  }
+
+  function renderCards() {
+    let filtered = allItems.slice();
+
+    // Top menu category filter
+    if (currentMode !== 'all') {
+      filtered = filtered.filter(i => i.category.toLowerCase() === currentMode.toLowerCase());
+    }
+
+    // Sidebar filters
+    if (selectedContinent && currentMode !== 'Polymer Note') {
+      filtered = filtered.filter(i => i.continent === selectedContinent);
+    }
+    if (selectedCountry && currentMode !== 'Polymer Note') {
+      filtered = filtered.filter(i => i.country === selectedCountry);
+    }
+    if (selectedSubCat && currentMode !== 'Polymer Note') {
+      filtered = filtered.filter(i => i.category === selectedSubCat);
+    }
+
+    // Search filter (shows Coins, Paper & Polymer for matching country)
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      filtered = allItems.filter(i =>
+        i.country.toLowerCase().includes(q) ||
+        i.continent.toLowerCase().includes(q) ||
+        i.details.toLowerCase().includes(q)
+      );
+    }
+
+    // Update heading
+    let title = 'All Collection Items';
+    if (searchQuery) {
+      title = `Search Results for "${searchQuery}"`;
+    } else if (currentMode === 'Polymer Note') {
+      title = 'All Polymer Banknotes (Alphabetical)';
+    } else {
+      const parts = [];
+      if (currentMode !== 'all') parts.push(currentMode + 's');
+      if (selectedContinent) parts.push(selectedContinent);
+      if (selectedCountry) parts.push(selectedCountry);
+      if (selectedSubCat) parts.push(selectedSubCat + 's');
+      if (parts.length) title = parts.join(' › ');
+    }
+
+    document.getElementById('viewTitle').textContent = title;
+    document.getElementById('itemCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
+
+    const grid = document.getElementById('cardsGrid');
+    grid.innerHTML = '';
+
+    filtered.forEach(item => {
+      const badgeClass =
+        item.category.toLowerCase().includes('polymer') ? 'badge-polymer' :
+        item.category.toLowerCase().includes('coin') ? 'badge-coin' : 'badge-paper';
+
+      const imgSrc = item.frontImg ? `images/${item.frontImg}` : '';
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="img-wrap">
+          <span class="badge ${badgeClass}">${item.category}</span>
+          ${imgSrc
+            ? `<img src="${imgSrc}" alt="${item.country} ${item.details}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+               <div class="placeholder" style="display:none;">Photo pending:<br><code>images/${item.frontImg}</code></div>`
+            : `<div class="placeholder">No image filename set</div>`
+          }
+        </div>
+        <div class="card-body">
+          <div class="card-continent">${item.continent}</div>
+          <div class="card-country">${item.country}</div>
+          <div class="card-detail">${item.details}</div>
+          ${item.remarks ? `<div class="card-remarks">${item.remarks}</div>` : ''}
+          ${item.source ? `<div class="card-source">Source: ${item.source}</div>` : ''}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function renderApp() {
+    const baseItems = currentMode === 'all'
+      ? allItems
+      : allItems.filter(i => i.category.toLowerCase() === currentMode.toLowerCase());
+    buildSidebar(baseItems);
+    renderCards();
+  }
+
+  // Top Menu Events
+  document.querySelectorAll('#topMenu button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#topMenu button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentMode = btn.dataset.mode;
+      selectedContinent = null;
+      selectedCountry = null;
+      selectedSubCat = null;
+      searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      renderApp();
+    });
+  });
+
+  // Search Input Event
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    searchQuery = e.target.value.trim();
+    renderCards();
+  });
+</script>
+</body>
+</html>
