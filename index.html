@@ -18,6 +18,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text-main); display: flex; flex-direction: column; min-height: 100vh; }
 
+    /* Header & Top Menu */
     header {
       background: #0f172a;
       color: #fff;
@@ -62,9 +63,10 @@
     }
     .search-box::placeholder { color: #94a3b8; }
 
+    /* Layout & Left Sidebar */
     .layout { display: flex; flex: 1; }
     aside {
-      width: 280px;
+      width: 285px;
       background: var(--sidebar-bg);
       color: var(--sidebar-text);
       padding: 16px;
@@ -101,6 +103,8 @@
       border-radius: 4px;
       cursor: pointer;
       font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
     }
     .cat-links button:hover, .cat-links button.selected {
       background: rgba(14, 165, 233, 0.2);
@@ -108,12 +112,13 @@
       font-weight: 600;
     }
 
+    /* Main Content Area */
     main { flex: 1; padding: 24px; }
     .view-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
     }
@@ -127,6 +132,33 @@
       font-weight: 600;
     }
 
+    /* Country Future Plans Banner */
+    .plan-banner {
+      background: #eff6ff;
+      border-left: 4px solid #0284c7;
+      color: #0c4a6e;
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    /* Empty State Box */
+    .empty-state {
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 36px 20px;
+      text-align: center;
+      color: #475569;
+      font-size: 1rem;
+      max-width: 560px;
+      margin: 20px auto;
+    }
+    .empty-state strong { display: block; font-size: 1.1rem; color: #0f172a; margin-bottom: 6px; }
+
+    /* Cards Grid */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
@@ -143,12 +175,13 @@
     }
     .img-wrap {
       background: #1e293b;
-      height: 175px;
+      height: 180px;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
       overflow: hidden;
+      cursor: zoom-in;
     }
     .img-wrap img {
       width: 100%;
@@ -158,6 +191,17 @@
       transition: transform 0.2s;
     }
     .img-wrap:hover img { transform: scale(1.04); }
+    .zoom-hint {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #e2e8f0;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
     .placeholder {
       color: #94a3b8;
       font-size: 0.82rem;
@@ -191,9 +235,72 @@
       color: var(--text-muted);
     }
 
+    /* Fullscreen Lightbox & Slideshow Modal */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.94);
+      z-index: 999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lb-close {
+      position: absolute;
+      top: 16px;
+      right: 22px;
+      background: #334155;
+      color: #fff;
+      border: none;
+      font-size: 1.6rem;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .lb-close:hover { background: #ef4444; }
+    .lb-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(51, 65, 85, 0.85);
+      color: #fff;
+      border: none;
+      font-size: 1.8rem;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .lb-nav:hover { background: var(--accent); }
+    .lb-prev { left: 18px; }
+    .lb-next { right: 18px; }
+    .lb-nav.hidden { display: none; }
+    .lb-img {
+      max-width: 88vw;
+      max-height: 70vh;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+    .lb-caption {
+      margin-top: 14px;
+      text-align: center;
+      color: #f8fafc;
+      max-width: 700px;
+    }
+    .lb-caption h3 { font-size: 1.15rem; margin-bottom: 4px; }
+    .lb-caption p { font-size: 0.9rem; color: #cbd5e1; }
+    .lb-counter { font-size: 0.8rem; color: #38bdf8; margin-top: 6px; }
+
     @media (max-width: 768px) {
       .layout { flex-direction: column; }
       aside { width: 100%; position: static; max-height: none; }
+      .lb-nav { width: 38px; height: 38px; font-size: 1.4rem; }
     }
   </style>
 </head>
@@ -221,19 +328,54 @@
       <h2 id="viewTitle">All Collection Items</h2>
       <span class="count-badge" id="itemCount">0 items</span>
     </div>
-    <div class="grid" id="cardsGrid"></div>
+    <div id="planBannerContainer"></div>
+    <div id="contentContainer"></div>
   </main>
 </div>
 
+<!-- Lightbox Zoom & Slideshow Modal -->
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" id="lbClose" title="Close (Esc)">&times;</button>
+  <button class="lb-nav lb-prev" id="lbPrev" title="Previous">&#8249;</button>
+  <img class="lb-img" id="lbImg" src="" alt="" />
+  <button class="lb-nav lb-next" id="lbNext" title="Next">&#8250;</button>
+  <div class="lb-caption">
+    <h3 id="lbTitle"></h3>
+    <p id="lbDesc"></p>
+    <div class="lb-counter" id="lbCounter"></div>
+  </div>
+</div>
+
 <script>
+  // Countries that have NOT printed or circulated polymer notes yet
+  const NO_POLYMER_COUNTRIES = new Set([
+    'burundi',
+    'democratic republic of the congo',
+    'ethiopia',
+    'iran',
+    'iraq',
+    'japan',
+    'malawi',
+    'north korea',
+    'usa',
+    'united states'
+  ]);
+
+  // Future polymer plans by country (add more anytime!)
+  const COUNTRY_PLANS = {
+    'india': 'Future Plan: India (RBI) has planned field trials for plastic/polymer banknotes in ₹10 and ₹20 denominations (targeted around 2027).'
+  };
+
   let allItems = [];
+  let currentFilteredItems = [];
+  let currentLightboxIndex = 0;
+
   let currentMode = 'all';
   let selectedContinent = null;
   let selectedCountry = null;
   let selectedSubCat = null;
   let searchQuery = '';
 
-  // Built-in CSV parser (no external library needed)
   function parseCSV(text) {
     const rows = [];
     let row = [];
@@ -273,7 +415,6 @@
     });
   }
 
-  // Fetch collection.csv directly with cache-busting
   fetch('collection.csv?v=' + Date.now())
     .then(res => {
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -297,10 +438,11 @@
     })
     .catch(err => {
       document.getElementById('treeContainer').innerHTML =
-        `<p style="color:#f87171;font-size:0.85rem;">Error loading collection.csv (${err.message}). Check that collection.csv is lowercase in the main repo folder.</p>`;
+        `<p style="color:#f87171;font-size:0.85rem;">Error loading collection.csv (${err.message}).</p>`;
     });
 
-  function buildSidebar(itemsForTree) {
+  // Left Sidebar: Always shows all 3 subcategories under every country
+  function buildSidebar() {
     const sidebar = document.getElementById('sidebar');
     const tree = document.getElementById('treeContainer');
 
@@ -310,11 +452,11 @@
     }
     sidebar.classList.remove('hidden');
 
+    // Keep full continent -> country list so countries without Coins/Paper/Polymer still appear
     const map = {};
-    itemsForTree.forEach(item => {
-      if (!map[item.continent]) map[item.continent] = {};
-      if (!map[item.continent][item.country]) map[item.continent][item.country] = new Set();
-      map[item.continent][item.country].add(item.category);
+    allItems.forEach(item => {
+      if (!map[item.continent]) map[item.continent] = new Set();
+      map[item.continent].add(item.country);
     });
 
     const continents = Object.keys(map).sort((a, b) => a.localeCompare(b));
@@ -324,12 +466,18 @@
     }
 
     tree.innerHTML = '';
+    const subCategories = [
+      { label: 'Coins', value: 'Coin' },
+      { label: 'Paper Notes', value: 'Paper Note' },
+      { label: 'Polymer Notes', value: 'Polymer Note' }
+    ];
+
     continents.forEach(cont => {
       const details = document.createElement('details');
       if (selectedContinent === cont || continents.length === 1) details.open = true;
 
       const summary = document.createElement('summary');
-      const countries = Object.keys(map[cont]).sort((a, b) => a.localeCompare(b));
+      const countries = Array.from(map[cont]).sort((a, b) => a.localeCompare(b));
       summary.innerHTML = `<span>${cont}</span><span style="font-size:0.75rem;color:#94a3b8;">(${countries.length})</span>`;
       summary.onclick = () => {
         selectedContinent = cont;
@@ -361,18 +509,16 @@
         const catDiv = document.createElement('div');
         catDiv.className = 'cat-links';
 
-        const order = ['Coin', 'Paper Note', 'Polymer Note'];
-        const cats = Array.from(map[cont][country]).sort((a, b) => order.indexOf(a) - order.indexOf(b));
-
-        cats.forEach(cat => {
+        subCategories.forEach(sc => {
+          const count = allItems.filter(i => i.country === country && i.category.toLowerCase() === sc.value.toLowerCase()).length;
           const btn = document.createElement('button');
-          btn.textContent = cat + 's';
-          if (selectedCountry === country && selectedSubCat === cat) btn.classList.add('selected');
+          btn.innerHTML = `<span>${sc.label}</span><span style="font-size:0.75rem;opacity:0.75;">${count}</span>`;
+          if (selectedCountry === country && selectedSubCat === sc.value) btn.classList.add('selected');
           btn.onclick = (e) => {
             e.stopPropagation();
             selectedContinent = cont;
             selectedCountry = country;
-            selectedSubCat = cat;
+            selectedSubCat = sc.value;
             renderApp();
           };
           catDiv.appendChild(btn);
@@ -400,7 +546,7 @@
       filtered = filtered.filter(i => i.country === selectedCountry);
     }
     if (selectedSubCat && currentMode !== 'Polymer Note') {
-      filtered = filtered.filter(i => i.category === selectedSubCat);
+      filtered = filtered.filter(i => i.category.toLowerCase() === selectedSubCat.toLowerCase());
     }
 
     if (searchQuery) {
@@ -412,6 +558,9 @@
       );
     }
 
+    currentFilteredItems = filtered;
+
+    // Heading
     let title = 'All Collection Items';
     if (searchQuery) {
       title = `Search Results for "${searchQuery}"`;
@@ -429,10 +578,59 @@
     document.getElementById('viewTitle').textContent = title;
     document.getElementById('itemCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
 
-    const grid = document.getElementById('cardsGrid');
-    grid.innerHTML = '';
+    // Show Country Future Plans Banner if applicable
+    const planContainer = document.getElementById('planBannerContainer');
+    planContainer.innerHTML = '';
+    const activeCountryKey = (selectedCountry || searchQuery || '').toLowerCase();
+    if (activeCountryKey && COUNTRY_PLANS[activeCountryKey]) {
+      planContainer.innerHTML = `<div class="plan-banner">${COUNTRY_PLANS[activeCountryKey]}</div>`;
+    }
 
-    filtered.forEach(item => {
+    const container = document.getElementById('contentContainer');
+    container.innerHTML = '';
+
+    // Smart Empty State Handling
+    if (filtered.length === 0) {
+      let emptyTitle = 'No items found';
+      let emptyMsg = 'No currency entries match your current filter.';
+
+      if (selectedCountry && selectedSubCat) {
+        const cLower = selectedCountry.toLowerCase();
+        if (selectedSubCat === 'Polymer Note') {
+          if (NO_POLYMER_COUNTRIES.has(cLower)) {
+            emptyTitle = `No Polymer Notes Printed Yet`;
+            emptyMsg = `No polymer notes have been printed yet or placed under circulation for <strong>${selectedCountry}</strong>.`;
+          } else {
+            emptyTitle = `Polymer Notes Not Yet Collected`;
+            emptyMsg = `Polymer banknotes for <strong>${selectedCountry}</strong> are not yet collected in this album.`;
+          }
+        } else if (selectedSubCat === 'Paper Note') {
+          emptyTitle = `Paper Notes Not Yet Collected`;
+          emptyMsg = `Paper banknotes for <strong>${selectedCountry}</strong> are not yet collected in this album.`;
+        } else if (selectedSubCat === 'Coin') {
+          emptyTitle = `Coins Not Yet Collected`;
+          emptyMsg = `Coins for <strong>${selectedCountry}</strong> are not yet collected in this album.`;
+        }
+      } else if (currentMode === 'Coin') {
+        emptyTitle = `Coins Not Yet Collected`;
+        emptyMsg = selectedCountry
+          ? `Coins for <strong>${selectedCountry}</strong> are not yet collected.`
+          : `No coins have been added to the catalog yet.`;
+      } else if (currentMode === 'Paper Note') {
+        emptyTitle = `Paper Notes Not Yet Collected`;
+        emptyMsg = selectedCountry
+          ? `Paper notes for <strong>${selectedCountry}</strong> are not yet collected.`
+          : `No paper notes match this selection.`;
+      }
+
+      container.innerHTML = `<div class="empty-state"><strong>${emptyTitle}</strong>${emptyMsg}</div>`;
+      return;
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+
+    filtered.forEach((item, index) => {
       const badgeClass =
         item.category.toLowerCase().includes('polymer') ? 'badge-polymer' :
         item.category.toLowerCase().includes('coin') ? 'badge-coin' : 'badge-paper';
@@ -442,11 +640,12 @@
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
-        <div class="img-wrap">
+        <div class="img-wrap" data-idx="${index}">
           <span class="badge ${badgeClass}">${item.category}</span>
           ${imgSrc
             ? `<img src="${imgSrc}" alt="${item.country} ${item.details}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
-               <div class="placeholder" style="display:none;">Photo pending:<br><code>images/${item.frontImg}</code></div>`
+               <div class="placeholder" style="display:none;">Photo pending:<br><code>images/${item.frontImg}</code></div>
+               <span class="zoom-hint">Click to zoom</span>`
             : `<div class="placeholder">No image filename set</div>`
           }
         </div>
@@ -458,15 +657,81 @@
           ${item.source ? `<div class="card-source">Source: ${item.source}</div>` : ''}
         </div>
       `;
+
+      const imgWrap = card.querySelector('.img-wrap');
+      imgWrap.addEventListener('click', () => {
+        if (imgSrc) openLightbox(index);
+      });
+
       grid.appendChild(card);
     });
+
+    container.appendChild(grid);
   }
 
+  // Lightbox Zoom & Slideshow Functions
+  function openLightbox(index) {
+    currentLightboxIndex = index;
+    updateLightbox();
+    document.getElementById('lightbox').classList.add('open');
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+
+  function updateLightbox() {
+    const item = currentFilteredItems[currentLightboxIndex];
+    if (!item) return;
+
+    document.getElementById('lbImg').src = `images/${item.frontImg}`;
+    document.getElementById('lbTitle').textContent = `${item.country} — ${item.details} (${item.category})`;
+    document.getElementById('lbDesc').textContent = [item.remarks, item.source ? `Source: ${item.source}` : ''].filter(Boolean).join(' • ');
+
+    const total = currentFilteredItems.length;
+    const prevBtn = document.getElementById('lbPrev');
+    const nextBtn = document.getElementById('lbNext');
+    const counter = document.getElementById('lbCounter');
+
+    if (total > 1) {
+      prevBtn.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+      counter.textContent = `Slide ${currentLightboxIndex + 1} of ${total} (Use ← / → arrows)`;
+    } else {
+      prevBtn.classList.add('hidden');
+      nextBtn.classList.add('hidden');
+      counter.textContent = '';
+    }
+  }
+
+  document.getElementById('lbClose').addEventListener('click', closeLightbox);
+  document.getElementById('lbPrev').addEventListener('click', () => {
+    currentLightboxIndex = (currentLightboxIndex - 1 + currentFilteredItems.length) % currentFilteredItems.length;
+    updateLightbox();
+  });
+  document.getElementById('lbNext').addEventListener('click', () => {
+    currentLightboxIndex = (currentLightboxIndex + 1) % currentFilteredItems.length;
+    updateLightbox();
+  });
+  document.getElementById('lightbox').addEventListener('click', (e) => {
+    if (e.target.id === 'lightbox') closeLightbox();
+  });
+  document.addEventListener('keydown', (e) => {
+    const lb = document.getElementById('lightbox');
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft' && currentFilteredItems.length > 1) {
+      currentLightboxIndex = (currentLightboxIndex - 1 + currentFilteredItems.length) % currentFilteredItems.length;
+      updateLightbox();
+    }
+    if (e.key === 'ArrowRight' && currentFilteredItems.length > 1) {
+      currentLightboxIndex = (currentLightboxIndex + 1) % currentFilteredItems.length;
+      updateLightbox();
+    }
+  });
+
   function renderApp() {
-    const baseItems = currentMode === 'all'
-      ? allItems
-      : allItems.filter(i => i.category.toLowerCase() === currentMode.toLowerCase());
-    buildSidebar(baseItems);
+    buildSidebar();
     renderCards();
   }
 
