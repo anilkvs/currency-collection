@@ -159,7 +159,7 @@
     /* Cards Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: 18px;
     }
     .card {
@@ -220,32 +220,29 @@
     .badge-paper { background: #f59e0b; color: #fff; }
     .badge-coin { background: #10b981; color: #fff; }
 
-    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .card-country { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
-    .card-continent { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .card-detail { font-size: 0.92rem; font-weight: 600; color: #334155; }
+    .card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .card-country { font-size: 1.08rem; font-weight: 700; color: var(--text-main); }
+    .card-continent { font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-detail { font-size: 0.92rem; font-weight: 600; color: #334155; padding-bottom: 4px; border-bottom: 1px solid #f1f5f9; }
 
-    /* Structured Remarks Formatting */
-    .card-remarks { font-size: 0.84rem; color: #475569; line-height: 1.45; margin-top: 2px; }
-    .remark-line { margin-bottom: 5px; }
-    .remark-line strong { color: #0f172a; }
-    .extra-remarks.collapsed { display: none; }
-    .toggle-details-btn {
-      background: none;
-      border: none;
-      color: #0284c7;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 2px 0;
-      text-align: left;
-      width: fit-content;
+    /* Clean Stacked Remarks with Single-Line Spacing */
+    .card-remarks {
+      font-size: 0.84rem;
+      color: #475569;
+      line-height: 1.5;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .toggle-details-btn:hover { text-decoration: underline; }
+    .remark-line strong {
+      color: #0f172a;
+      font-weight: 700;
+    }
 
     .card-source {
       margin-top: auto;
-      padding-top: 8px;
+      padding-top: 10px;
       border-top: 1px dashed var(--border);
       font-size: 0.78rem;
       color: var(--text-muted);
@@ -282,7 +279,7 @@
     .lb-close:hover { background: #ef4444; }
     .lb-nav {
       position: absolute;
-      top: 42%;
+      top: 40%;
       transform: translateY(-50%);
       background: rgba(51, 65, 85, 0.85);
       color: #fff;
@@ -299,7 +296,7 @@
     .lb-nav.hidden { display: none; }
     .lb-img {
       max-width: 86vw;
-      max-height: 56vh;
+      max-height: 54vh;
       object-fit: contain;
       border-radius: 8px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.5);
@@ -307,19 +304,20 @@
     .lb-caption {
       margin-top: 14px;
       text-align: left;
-      background: rgba(30, 41, 59, 0.85);
-      padding: 14px 18px;
+      background: rgba(30, 41, 59, 0.9);
+      padding: 16px 20px;
       border-radius: 8px;
       color: #f8fafc;
-      max-width: 740px;
+      max-width: 760px;
       width: 90vw;
       font-size: 0.88rem;
-      line-height: 1.45;
+      line-height: 1.5;
     }
-    .lb-caption h3 { font-size: 1.1rem; margin-bottom: 6px; color: #38bdf8; }
+    .lb-caption h3 { font-size: 1.12rem; margin-bottom: 10px; color: #38bdf8; }
+    .lb-desc-stack { display: flex; flex-direction: column; gap: 10px; }
     .lb-caption .remark-line strong { color: #f8fafc; }
-    .lb-caption .remark-line { color: #cbd5e1; margin-bottom: 4px; }
-    .lb-meta { font-size: 0.8rem; color: #94a3b8; margin-top: 6px; display: flex; justify-content: space-between; }
+    .lb-caption .remark-line { color: #cbd5e1; }
+    .lb-meta { font-size: 0.8rem; color: #94a3b8; margin-top: 12px; padding-top: 8px; border-top: 1px solid #334155; display: flex; justify-content: space-between; }
 
     @media (max-width: 768px) {
       .layout { flex-direction: column; }
@@ -365,7 +363,7 @@
   <button class="lb-nav lb-next" id="lbNext" title="Next">&#8250;</button>
   <div class="lb-caption">
     <h3 id="lbTitle"></h3>
-    <div id="lbDesc"></div>
+    <div class="lb-desc-stack" id="lbDesc"></div>
     <div class="lb-meta">
       <span id="lbSource"></span>
       <span id="lbCounter" style="color:#38bdf8;"></span>
@@ -440,7 +438,7 @@
     });
   }
 
-  // Format structured remarks (supports "|" separated segments OR separate Occasion/Obverse/Reverse columns)
+  // Split remarks into clean separate lines with single-line spacing
   function buildRemarkLines(item) {
     const lines = [];
     if (item.occasion) lines.push({ label: 'Occasion / Significance', text: item.occasion });
@@ -471,12 +469,18 @@
     ).join('');
   }
 
+  // Decode CSV safely (automatically fixes Windows-1252 Excel apostrophes so no  appears)
   fetch('collection.csv?v=' + Date.now())
     .then(res => {
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.text();
+      return res.arrayBuffer();
     })
-    .then(csvText => {
+    .then(buffer => {
+      let csvText = new TextDecoder('utf-8').decode(buffer);
+      if (csvText.includes('\uFFFD')) {
+        csvText = new TextDecoder('windows-1252').decode(buffer);
+      }
+
       const parsed = parseCSV(csvText);
       allItems = parsed.map(row => ({
         sl: row.Sl_No || '',
@@ -691,8 +695,6 @@
 
       const imgSrc = item.frontImg ? `images/${item.frontImg}` : '';
       const remarkLines = buildRemarkLines(item);
-      const firstLineHTML = remarkLines.length > 0 ? formatLinesHTML([remarkLines[0]]) : '';
-      const extraLinesHTML = remarkLines.length > 1 ? formatLinesHTML(remarkLines.slice(1)) : '';
 
       const card = document.createElement('div');
       card.className = 'card';
@@ -710,23 +712,10 @@
           <div class="card-continent">${item.continent}</div>
           <div class="card-country">${item.country}</div>
           <div class="card-detail">${item.details}</div>
-          ${remarkLines.length > 0 ? `
-            <div class="card-remarks">
-              ${firstLineHTML}
-              ${extraLinesHTML ? `<div class="extra-remarks collapsed">${extraLinesHTML}</div><button class="toggle-details-btn">Show Obverse &amp; Reverse</button>` : ''}
-            </div>` : ''}
+          ${remarkLines.length > 0 ? `<div class="card-remarks">${formatLinesHTML(remarkLines)}</div>` : ''}
           ${item.source ? `<div class="card-source">Source: ${item.source}</div>` : ''}
         </div>
       `;
-
-      const toggleBtn = card.querySelector('.toggle-details-btn');
-      if (toggleBtn) {
-        toggleBtn.addEventListener('click', () => {
-          const extraDiv = card.querySelector('.extra-remarks');
-          const isCollapsed = extraDiv.classList.toggle('collapsed');
-          toggleBtn.textContent = isCollapsed ? 'Show Obverse & Reverse' : 'Hide Obverse & Reverse';
-        });
-      }
 
       const imgWrap = card.querySelector('.img-wrap');
       imgWrap.addEventListener('click', () => {
