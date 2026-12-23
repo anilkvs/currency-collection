@@ -260,6 +260,7 @@
       justify-content: center;
       padding: 20px;
       overflow-y: auto;
+      touch-action: pan-y;
     }
     .lightbox.open { display: flex; }
     .lb-close {
@@ -275,6 +276,7 @@
       border-radius: 50%;
       cursor: pointer;
       line-height: 1;
+      z-index: 1001;
     }
     .lb-close:hover { background: #ef4444; }
     .lb-nav {
@@ -289,6 +291,7 @@
       height: 46px;
       border-radius: 50%;
       cursor: pointer;
+      z-index: 1001;
     }
     .lb-nav:hover { background: var(--accent); }
     .lb-prev { left: 18px; }
@@ -300,6 +303,7 @@
       object-fit: contain;
       border-radius: 8px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+      user-select: none;
     }
     .lb-caption {
       margin-top: 14px;
@@ -317,7 +321,7 @@
     .lb-desc-stack { display: flex; flex-direction: column; gap: 10px; }
     .lb-caption .remark-line strong { color: #f8fafc; }
     .lb-caption .remark-line { color: #cbd5e1; }
-    .lb-meta { font-size: 0.8rem; color: #94a3b8; margin-top: 12px; padding-top: 8px; border-top: 1px solid #334155; display: flex; justify-content: space-between; }
+    .lb-meta { font-size: 0.8rem; color: #94a3b8; margin-top: 12px; padding-top: 8px; border-top: 1px solid #334155; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 
     @media (max-width: 768px) {
       .layout { flex-direction: column; }
@@ -399,6 +403,13 @@
   let selectedSubCat = null;
   let searchQuery = '';
 
+  function setTopMenuActive(mode) {
+    currentMode = mode;
+    document.querySelectorAll('#topMenu button').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+  }
+
   function parseCSV(text) {
     const rows = [];
     let row = [];
@@ -438,7 +449,6 @@
     });
   }
 
-  // Split remarks into clean separate lines with single-line spacing
   function buildRemarkLines(item) {
     const lines = [];
     if (item.occasion) lines.push({ label: 'Occasion / Significance', text: item.occasion });
@@ -469,7 +479,6 @@
     ).join('');
   }
 
-  // Decode CSV safely (automatically fixes Windows-1252 Excel apostrophes so no  appears)
   fetch('collection.csv?v=' + Date.now())
     .then(res => {
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -577,6 +586,7 @@
           if (selectedCountry === country && selectedSubCat === sc.value) btn.classList.add('selected');
           btn.onclick = (e) => {
             e.stopPropagation();
+            setTopMenuActive('all');
             selectedContinent = cont;
             selectedCountry = country;
             selectedSubCat = sc.value;
@@ -597,17 +607,17 @@
   function renderCards() {
     let filtered = allItems.slice();
 
-    if (currentMode !== 'all') {
+    if (selectedSubCat && currentMode !== 'Polymer Note') {
+      filtered = filtered.filter(i => i.category.toLowerCase() === selectedSubCat.toLowerCase());
+    } else if (currentMode !== 'all') {
       filtered = filtered.filter(i => i.category.toLowerCase() === currentMode.toLowerCase());
     }
+
     if (selectedContinent && currentMode !== 'Polymer Note') {
       filtered = filtered.filter(i => i.continent === selectedContinent);
     }
     if (selectedCountry && currentMode !== 'Polymer Note') {
       filtered = filtered.filter(i => i.country === selectedCountry);
-    }
-    if (selectedSubCat && currentMode !== 'Polymer Note') {
-      filtered = filtered.filter(i => i.category.toLowerCase() === selectedSubCat.toLowerCase());
     }
 
     if (searchQuery) {
@@ -628,7 +638,7 @@
       title = 'All Polymer Banknotes (Alphabetical)';
     } else {
       const parts = [];
-      if (currentMode !== 'all') parts.push(currentMode + 's');
+      if (currentMode !== 'all' && !selectedSubCat) parts.push(currentMode + 's');
       if (selectedContinent) parts.push(selectedContinent);
       if (selectedCountry) parts.push(selectedCountry);
       if (selectedSubCat) parts.push(selectedSubCat + 's');
@@ -728,6 +738,18 @@
     container.appendChild(grid);
   }
 
+  function showPrevSlide() {
+    if (currentFilteredItems.length <= 1) return;
+    currentLightboxIndex = (currentLightboxIndex - 1 + currentFilteredItems.length) % currentFilteredItems.length;
+    updateLightbox();
+  }
+
+  function showNextSlide() {
+    if (currentFilteredItems.length <= 1) return;
+    currentLightboxIndex = (currentLightboxIndex + 1) % currentFilteredItems.length;
+    updateLightbox();
+  }
+
   function openLightbox(index) {
     currentLightboxIndex = index;
     updateLightbox();
@@ -757,7 +779,7 @@
     if (total > 1) {
       prevBtn.classList.remove('hidden');
       nextBtn.classList.remove('hidden');
-      counter.textContent = `Slide ${currentLightboxIndex + 1} of ${total} (Use ← / → arrows)`;
+      counter.textContent = `Slide ${currentLightboxIndex + 1} of ${total} (Swipe or use ← / →)`;
     } else {
       prevBtn.classList.add('hidden');
       nextBtn.classList.add('hidden');
@@ -765,30 +787,45 @@
     }
   }
 
+  const lightboxEl = document.getElementById('lightbox');
   document.getElementById('lbClose').addEventListener('click', closeLightbox);
-  document.getElementById('lbPrev').addEventListener('click', () => {
-    currentLightboxIndex = (currentLightboxIndex - 1 + currentFilteredItems.length) % currentFilteredItems.length;
-    updateLightbox();
-  });
-  document.getElementById('lbNext').addEventListener('click', () => {
-    currentLightboxIndex = (currentLightboxIndex + 1) % currentFilteredItems.length;
-    updateLightbox();
-  });
-  document.getElementById('lightbox').addEventListener('click', (e) => {
+  document.getElementById('lbPrev').addEventListener('click', showPrevSlide);
+  document.getElementById('lbNext').addEventListener('click', showNextSlide);
+  lightboxEl.addEventListener('click', (e) => {
     if (e.target.id === 'lightbox') closeLightbox();
   });
+
+  // Mobile Touch Swipe Support inside Lightbox
+  let touchStartX = 0;
+  let touchStartY = 0;
+
+  lightboxEl.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  lightboxEl.addEventListener('touchend', (e) => {
+    if (!lightboxEl.classList.contains('open') || e.changedTouches.length !== 1) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX;
+    const deltaY = e.changedTouches[0].clientY - touchStartY;
+
+    // Trigger slide change only on intentional horizontal swipe (> 45px)
+    if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      if (deltaX < 0) {
+        showNextSlide(); // Swipe left -> Next image
+      } else {
+        showPrevSlide(); // Swipe right -> Previous image
+      }
+    }
+  }, { passive: true });
+
   document.addEventListener('keydown', (e) => {
-    const lb = document.getElementById('lightbox');
-    if (!lb.classList.contains('open')) return;
+    if (!lightboxEl.classList.contains('open')) return;
     if (e.key === 'Escape') closeLightbox();
-    if (e.key === 'ArrowLeft' && currentFilteredItems.length > 1) {
-      currentLightboxIndex = (currentLightboxIndex - 1 + currentFilteredItems.length) % currentFilteredItems.length;
-      updateLightbox();
-    }
-    if (e.key === 'ArrowRight' && currentFilteredItems.length > 1) {
-      currentLightboxIndex = (currentLightboxIndex + 1) % currentFilteredItems.length;
-      updateLightbox();
-    }
+    if (e.key === 'ArrowLeft') showPrevSlide();
+    if (e.key === 'ArrowRight') showNextSlide();
   });
 
   function renderApp() {
@@ -798,9 +835,7 @@
 
   document.querySelectorAll('#topMenu button').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#topMenu button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentMode = btn.dataset.mode;
+      setTopMenuActive(btn.dataset.mode);
       selectedContinent = null;
       selectedCountry = null;
       selectedSubCat = null;
