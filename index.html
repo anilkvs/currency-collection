@@ -530,7 +530,7 @@
       if (row.some(cell => cell.trim() !== '')) rows.push(row);
     }
     if (rows.length < 2) return [];
-    const headers = rows.map(h => h.trim().replace(/^\uFEFF/, ''));
+    const headers = rows[0].map(h => String(h || '').trim().replace(/^\uFEFF/, ''));
     return rows.slice(1).map(r => {
       const obj = {};
       headers.forEach((h, idx) => obj[h] = (r[idx] || '').trim());
